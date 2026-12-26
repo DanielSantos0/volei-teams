@@ -27,6 +27,10 @@ Para testar no celular, conecte computador e telefone à mesma rede Wi-Fi de con
 6. Use **Copiar** ou **WhatsApp** para compartilhar times e reservas. O envio é confirmado por você no WhatsApp.
 7. Em **Configurar novo sorteio**, edite o cadastro ou altere a seleção. Você pode voltar aos times atuais. Um novo sorteio exige confirmação. Excluir alguém que está em um time encerra a escalação mediante confirmação. Para preservar os times, substitua a pessoa antes de excluí-la.
 
+### Começar com outro grupo
+
+Se os times já estiverem formados, toque em **Configurar novo sorteio**. No topo da tela de configuração, selecione **Zerar tudo** e confirme em **Apagar tudo**. Essa ação apaga o cadastro, a seleção, os times, as reservas e o histórico deste navegador, e restaura quatro jogadores por time. Não é possível desfazê-la. Para manter o cadastro e o histórico, use **Sortear novamente**.
+
 ## Persistência
 
 A chave `volei-teams:v1` guarda o cadastro, a seleção, o tamanho desejado, a escalação atual e o histórico de substituições. O histórico permanece após um novo sorteio. O último movimento do sorteio atual pode ser desfeito mesmo após recarregar, desde que os jogadores envolvidos continuem disponíveis. Remover um reserva que acabou de sair de um time invalida essa opção.

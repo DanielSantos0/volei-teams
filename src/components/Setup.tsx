@@ -3,7 +3,7 @@ import {
   ArrowLeft, Armchair, ListPlus, Minus, Pencil, Plus, Shirt, Shuffle, SlidersHorizontal,
   Trash2, UserCheck, Users,
 } from 'lucide-react'
-import { register, removePlayer, rename, type Player, type State } from '../domain'
+import { initialState, register, removePlayer, rename, type Player, type State } from '../domain'
 import { BulkInput, Confirm, Heading, Modal, Toggle, toggle } from './UI'
 
 type Props = { state: State; update: (next: State) => void; draw: () => void; back: () => void }
@@ -15,11 +15,12 @@ export function Setup({ state, update, draw, back }: Props) {
   const [bulk, setBulk] = useState(false)
   const [editing, setEditing] = useState<Player>()
   const [removing, setRemoving] = useState<Player>()
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState<'draw' | 'reset'>()
   const nameField = useRef<HTMLInputElement>(null)
   const total = selected.length
   const all = total === players.length
   const missing = size - total
+  const canReset = players.length > 0 || state.history.length > 0 || size !== initialState.size
   const removingMember = removing && state.draw?.teams.flat().includes(removing.id)
 
   function savePlayer() {
@@ -39,7 +40,14 @@ export function Setup({ state, update, draw, back }: Props) {
   }
 
   return <>
-    {state.draw && <button className="text-button mb-3" onClick={back}><ArrowLeft/>Voltar aos times atuais</button>}
+    {canReset && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {state.draw && <button className="text-button" aria-label="Voltar aos times atuais" onClick={back}>
+        <ArrowLeft/>Voltar aos times
+      </button>}
+      <button className="text-button ml-auto text-red-700" onClick={() => setConfirm('reset')}>
+        <Trash2/>Zerar tudo
+      </button>
+    </div>}
     <div className="grid items-start gap-5 md:grid-cols-[1.5fr_1fr] lg:gap-6">
       <section className="panel md:self-stretch">
         <div className="flex items-center justify-between gap-1">
@@ -95,7 +103,7 @@ export function Setup({ state, update, draw, back }: Props) {
           <div><dt><Armchair/>Reservas</dt><dd>{total % size}</dd></div>
         </dl>
         <button className="primary mt-5 min-h-13 w-full text-base" disabled={missing > 0}
-          onClick={() => state.draw ? setConfirm(true) : draw()}>
+          onClick={() => state.draw ? setConfirm('draw') : draw()}>
           <Shuffle/>{state.draw ? 'Sortear novamente' : 'Sortear times'}
         </button>
         {missing > 0 && <p className="mt-3 text-center text-sm text-muted">
@@ -122,8 +130,17 @@ export function Setup({ state, update, draw, back }: Props) {
         ? 'Excluir ' + removing.name + ' vai encerrar o sorteio atual. Para manter os times, faça uma substituição antes de excluir.'
         : 'Excluir ' + removing.name + ' do cadastro e de qualquer lista de reservas?'}
       confirm={() => { update(removePlayer(state, removing.id)); setRemoving(undefined) }}/>}
-    {confirm && <Confirm title="Sortear novamente?" label="Sortear" close={() => setConfirm(false)}
+    {confirm === 'draw' && <Confirm title="Sortear novamente?" label="Sortear" close={() => setConfirm(undefined)}
       description="Os times e as reservas atuais serão substituídos. O histórico será mantido."
       confirm={draw}/>}
+    {confirm === 'reset' && <Confirm title="Zerar tudo?" danger label="Apagar tudo" close={() => setConfirm(undefined)}
+      description={`Todos os jogadores, times, reservas e o histórico de substituições serão apagados deste navegador. O tamanho dos times voltará a ${initialState.size} jogadores. Essa ação não pode ser desfeita.`}
+      confirm={() => {
+        update({ ...initialState })
+        setInput('')
+        setError('')
+        setConfirm(undefined)
+        window.scrollTo(0, 0)
+      }}/>}
   </>
 }

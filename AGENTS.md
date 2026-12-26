@@ -19,7 +19,7 @@ Aplicação mobile-first em português do Brasil, com foco no Chrome de celular.
 4. Cada jogador ativo aparece exatamente uma vez entre times e reservas. Uma troca envolve um único time e quantidades iguais, positivas, de entradas e saídas. Preserve os demais times e a ordem dos jogadores que ficam.
 5. Novos reservas entram no cadastro e na seleção. Retirar da reserva desmarca o jogador e mantém o cadastro. Só permita reintegrar quem está fora de todos os times e da reserva.
 6. Registre a troca mais recente no início de `history`. O identificador `draw.lastSwap` permite uma única reversão. Desfazer restaura as posições e marca o registro como desfeito. Um novo sorteio ou a remoção de uma saída envolvida invalida a reversão.
-7. Confirme um novo sorteio e qualquer exclusão que encerre a escalação. Informe consequências antes da ação. Preserve o histórico.
+7. Confirme um novo sorteio e qualquer exclusão que encerre a escalação. Informe consequências antes da ação. Preserve o histórico, exceto quando o usuário confirmar **Zerar tudo**. Nesse caso, restaure `initialState` e limpe os campos temporários. A gravação deve afetar apenas a chave do VôleiTeams.
 
 ## Padrões e validação
 
