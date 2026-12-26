@@ -1,0 +1,176 @@
+import { useState } from 'react'
+import {
+  Armchair, ArrowLeftRight, Check, Copy, MessageCircle, Plus, Shirt, Shuffle, Undo2, UserMinus, Users,
+} from 'lucide-react'
+import {
+  addReserves, formatDraw, register, removeReserve, substitute, undo, type Draw, type State,
+} from '../domain'
+import { BulkInput, Changes, Confirm, Heading, Modal, Toggle, toggle } from './UI'
+
+type Props = {
+  state: State
+  draw: Draw
+  update: (next: State) => void
+  animate: (next: State) => void
+  configure: () => void
+}
+
+function TeamPicker({ draw, names, incoming, close, submit }: {
+  draw: Draw; names: Map<string, string>; incoming: string[]; close: () => void
+  submit: (team: number, manual?: string[]) => void
+}) {
+  const [team, setTeam] = useState(0)
+  const [manual, setManual] = useState(false)
+  const [out, setOut] = useState<string[]>([])
+  const count = incoming.length
+  return <Modal title="Fazer substituição" close={close}>
+    <p className="mb-5 break-words text-emerald-700"><b>Entrada</b> · {incoming.map(id => names.get(id)).join(', ')}</p>
+    <label htmlFor="team" className="font-bold">Time de destino</label>
+    <select className="field mt-2 mb-5" id="team" value={team} onChange={event => {
+      setTeam(Number(event.target.value)); setOut([])
+    }}>
+      {draw.teams.map((_, i) => <option key={i} value={i}>Time {i + 1}</option>)}
+    </select>
+    <div className="mb-4 flex gap-2">
+      <button className={!manual ? 'soft flex-1' : 'secondary flex-1'} aria-pressed={!manual}
+        onClick={() => setManual(false)}><Shuffle/>Sorteio</button>
+      <button className={manual ? 'soft flex-1' : 'secondary flex-1'} aria-pressed={manual}
+        onClick={() => setManual(true)}><Check/>Manual</button>
+    </div>
+    {manual ? <>
+      <p className="muted">Selecione quem vai sair ({out.length} de {count})</p>
+      {draw.teams[team].map(id => <Toggle key={id} checked={out.includes(id)}
+        disabled={out.length === count && !out.includes(id)} onChange={() => setOut(toggle(out, id))}>
+        {names.get(id)}
+      </Toggle>)}
+    </> : <p className="muted break-words">Vamos sortear {count} {count === 1 ? 'saída' : 'saídas'} entre {draw.teams[team].map(id => names.get(id)).join(', ')}.</p>}
+    <button className="primary mt-5 w-full" disabled={manual && out.length !== count}
+      onClick={() => submit(team, manual ? out : undefined)}>
+      {manual ? 'Confirmar substituição' : 'Sortear e substituir'}
+    </button>
+  </Modal>
+}
+
+const colors = ['#245bfa', '#d54827', '#088366', '#8741d0', '#c43374', '#037caa']
+
+export function Results({ state, draw, update, animate, configure }: Props) {
+  const [incoming, setIncoming] = useState<string[]>([])
+  const [adding, setAdding] = useState(false)
+  const [existing, setExisting] = useState<string[]>([])
+  const [removing, setRemoving] = useState('')
+  const [swapping, setSwapping] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [fallback, setFallback] = useState(false)
+  const names = new Map(state.players.map(p => [p.id, p.name]))
+  const assigned = new Set([...draw.teams.flat(), ...draw.reserves])
+  const available = state.players.filter(p => !assigned.has(p.id))
+  const last = draw.lastSwap ? state.history[0] : null
+  const message = formatDraw(draw, names)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(message)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2400)
+    } catch {
+      setFallback(true)
+    }
+  }
+
+  function closeAdd() {
+    setAdding(false)
+    setExisting([])
+  }
+
+  return <>
+    <div className="mb-5 flex flex-wrap items-center gap-2">
+      <button className="secondary grow sm:mr-auto sm:grow-0" onClick={configure}><Users/>Configurar novo sorteio</button>
+      <button className="secondary grow sm:grow-0" onClick={copy}>
+        {copied ? <><Check/>Copiado!</> : <><Copy/>Copiar</>}
+      </button>
+      <a className="primary grow sm:grow-0" href={'https://wa.me/?text=' + encodeURIComponent(message)}
+        target="_blank" rel="noreferrer"><MessageCircle/>WhatsApp</a>
+    </div>
+    {last && <div className="panel mb-5 flex flex-wrap items-center justify-between gap-3" role="status">
+      <div className="min-w-0">
+        <h3 className="mb-2">Substituição no Time {last.team + 1}</h3>
+        <Changes swap={last}/>
+      </div>
+      <button className="soft" onClick={() => { update(undo(state)); setIncoming([]) }}><Undo2/>Desfazer</button>
+    </div>}
+    <div className="grid items-start gap-5 lg:grid-cols-[1.9fr_1fr]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 min-[360px]:grid-cols-2">
+        {draw.teams.map((team, index) => {
+          const color = colors[index] ?? 'hsl(' + (index * 137.5 % 360) + ' 70% 35%)'
+          return <section key={index} className="team-card">
+            <h2 style={{ color, background: 'color-mix(in srgb, ' + color + ' 9%, white)' }}>
+              <Shirt size={21} fill="currentColor"/>Time {index + 1}
+            </h2>
+            <ol className="divide-y divide-line">
+              {team.map((id, i) => <li key={id} className={last?.incoming.some(p => p.id === id) ? 'entered' : ''}>
+                <span className="text-xs text-muted">{i + 1}</span>
+                <span className="min-w-0 break-words">{names.get(id)}</span>
+              </li>)}
+            </ol>
+          </section>
+        })}
+      </div>
+      <section className="panel min-w-0">
+        <div className="mb-4 flex items-center justify-between">
+          <Heading icon={Armchair}>Reservas <span className="badge">{draw.reserves.length}</span></Heading>
+          <button className="soft" aria-label="Adicionar reservas" onClick={() => setAdding(true)}><Plus/></button>
+        </div>
+        {draw.reserves.length ? <>
+          <p className="muted">Selecione quem vai entrar em um time.</p>
+          <ul className="my-3 divide-y divide-line">
+            {draw.reserves.map(id => <li key={id} className={'flex items-center py-1 font-semibold ' +
+              (last?.outgoing.some(p => p.id === id) ? 'exited' : '')}>
+              <Toggle checked={incoming.includes(id)}
+                disabled={!incoming.includes(id) && incoming.length >= draw.teams[0].length}
+                onChange={() => setIncoming(toggle(incoming, id))}>{names.get(id)}</Toggle>
+              <button className="icon-button" aria-label={'Remover ' + names.get(id) + ' da reserva'}
+                onClick={() => setRemoving(id)}><UserMinus/></button>
+            </li>)}
+          </ul>
+          <button className="primary w-full" disabled={!incoming.length} onClick={() => setSwapping(true)}>
+            <ArrowLeftRight/>Substituir {incoming.length ? '(' + incoming.length + ')' : ''}
+          </button>
+        </> : <p className="muted">Sem reservas. Use o botão + para adicionar jogadores.</p>}
+      </section>
+    </div>
+
+    {adding && <Modal title="Adicionar reservas" close={closeAdd}>
+      {!!available.length && <div className="mb-5 border-b border-line pb-5">
+        <h3>Jogadores cadastrados</h3>
+        {available.map(p => <Toggle key={p.id} checked={existing.includes(p.id)}
+          onChange={() => setExisting(toggle(existing, p.id))}>{p.name}</Toggle>)}
+        <button className="soft mt-2 w-full" disabled={!existing.length}
+          onClick={() => { update(addReserves(state, existing)); closeAdd() }}>Incluir selecionados</button>
+      </div>}
+      <h3 className="mb-2">Novos jogadores</h3>
+      <BulkInput players={state.players} reserves submit={text => { update(register(state, text, true)); closeAdd() }}/>
+    </Modal>}
+    {removing && <Confirm title="Remover da reserva?" label="Remover" danger close={() => setRemoving('')}
+      description={names.get(removing) + ' continuará no cadastro.' +
+        (last?.outgoing.some(p => p.id === removing) ? ' A última troca não poderá mais ser desfeita.' : '')}
+      confirm={() => {
+        update(removeReserve(state, removing))
+        setIncoming(incoming.filter(id => id !== removing))
+        setRemoving('')
+      }}/>}
+    {swapping && <TeamPicker incoming={incoming} draw={draw} names={names} close={() => setSwapping(false)}
+      submit={(team, manual) => {
+        const next = substitute(state, team, incoming, manual)
+        setSwapping(false)
+        setIncoming([])
+        if (manual) {
+          update(next)
+          window.scrollTo(0, 0)
+        } else animate(next)
+      }}/>}
+    {fallback && <Modal title="Copiar times" close={() => setFallback(false)}>
+      <p className="muted mb-3">Selecione o texto e use a opção Copiar do navegador.</p>
+      <textarea aria-label="Times" className="field" readOnly rows={10} value={message} onFocus={e => e.target.select()}/>
+    </Modal>}
+  </>
+}

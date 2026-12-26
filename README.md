@@ -1,0 +1,51 @@
+# VôleiTeams
+
+Aplicação web para organizar partidas pelo celular. Permite cadastrar jogadores, sortear times completos, administrar reservas e compartilhar a escalação. Funciona integralmente no navegador com React, TypeScript, Vite, Tailwind CSS e LocalStorage.
+
+## Instalação e execução
+
+Use Node.js 24 e npm. O projeto foi validado com Node.js 24.13.1 e npm 11.8.0.
+
+```sh
+git clone https://github.com/DanielSantos0/volei-teams.git
+cd volei-teams
+npm ci
+npm run dev
+```
+
+Abra o endereço exibido pelo Vite, normalmente `http://localhost:5173`. Se o repositório já estiver na sua máquina, execute apenas os dois últimos comandos na raiz do projeto.
+
+Para testar no celular, conecte computador e telefone à mesma rede Wi-Fi de confiança e execute `npm run dev -- --host`. No Chrome do celular, abra o endereço de rede exibido pelo Vite. A cópia automática pode exigir HTTPS ou localhost. Se ela estiver indisponível, a aplicação mostra o texto para seleção manual.
+
+## Como organizar uma partida
+
+1. Digite um nome ou use **Adicionar lista**. Separe por linha, vírgula ou ponto e vírgula. A aplicação ignora nomes repetidos, inclusive diferenças apenas de caixa ou espaços. Use apelidos ou sobrenomes para homônimos.
+2. Confira os participantes marcados. Os novos jogadores começam selecionados. Ajuste o tamanho do time, inicialmente quatro. Você precisa de pelo menos um time completo.
+3. Toque em **Sortear times**. Com 15 participantes e quatro por time, por exemplo, serão três times completos e três reservas.
+4. Para uma troca, marque um ou mais reservas, toque em **Substituir** e escolha o time. Use **Sorteio** para sortear as saídas ou **Manual** para escolher quem sai. O resumo destaca as entradas e saídas e permite desfazer a última troca.
+5. Em **Reservas**, use **+** para cadastrar novos jogadores ou incluir quem ficou fora do sorteio. Remover um reserva mantém seu cadastro e o desmarca para o próximo sorteio.
+6. Use **Copiar** ou **WhatsApp** para compartilhar times e reservas. O envio é confirmado por você no WhatsApp.
+7. Em **Configurar novo sorteio**, edite o cadastro ou altere a seleção. Você pode voltar aos times atuais. Um novo sorteio exige confirmação. Excluir alguém que está em um time encerra a escalação mediante confirmação. Para preservar os times, substitua a pessoa antes de excluí-la.
+
+## Persistência
+
+A chave `volei-teams:v1` guarda o cadastro, a seleção, o tamanho desejado, a escalação atual e o histórico de substituições. O histórico permanece após um novo sorteio. O último movimento do sorteio atual pode ser desfeito mesmo após recarregar, desde que os jogadores envolvidos continuem disponíveis. Remover um reserva que acabou de sair de um time invalida essa opção.
+
+Os dados ficam no navegador e endereço usados. Localhost, endereços de prévia e produção têm armazenamentos separados. Não há sincronização entre dispositivos, autenticação ou backup remoto. Limpar os dados do site apaga os registros. Evite editar em duas abas ao mesmo tempo.
+
+## Testes e produção
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm test` | Executa a suíte do Vitest uma vez. |
+| `npm run build` | Verifica TypeScript e gera os arquivos estáticos em `dist/`. |
+| `npm run preview` | Serve o último build para conferência local. |
+
+## Publicação no Vercel
+
+1. Envie a branch principal para o GitHub com `git push -u origin main` caso ainda não esteja no remoto.
+2. No [painel de novos projetos](https://vercel.com/new), conecte sua conta do GitHub e importe o repositório `volei-teams`.
+3. Confira o preset **Vite**, a raiz do repositório, o comando de build `npm run build` e a saída `dist`. Use Node.js 24.x. O app dispensa variáveis de ambiente.
+4. Selecione **Deploy**. Abra a URL publicada no Chrome e confira um sorteio e uma recarga. Para as próximas publicações, envie as mudanças à branch de produção configurada no projeto.
+
+Consulte a [documentação de Vite no Vercel](https://vercel.com/docs/frameworks/frontend/vite) para opções de implantação. As regras para manutenção estão em [AGENTS.md](./AGENTS.md).

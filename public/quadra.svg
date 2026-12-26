@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 200" fill="none">
+  <defs>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle r="1.45" cx="2" cy="2" fill="#a9efff"/>
+    </pattern>
+    <pattern id="net" width="34" height="30" patternUnits="userSpaceOnUse">
+      <path d="M0 30V0H34" stroke="#b2e1ff" stroke-width="2.5"/>
+    </pattern>
+    <linearGradient id="streak">
+      <stop stop-color="#58dbff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#68cfff"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".28" cy=".24" r=".78">
+      <stop stop-color="#fff" stop-opacity=".16"/>
+      <stop offset=".59" stop-color="#519cff" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#3a60de" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#042d91" stop-opacity=".48"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".3" y2="1">
+      <stop stop-color="#ffea61"/><stop offset="1" stop-color="#ffb900"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".3" y2="1">
+      <stop stop-color="#369aff"/><stop offset=".7" stop-color="#164cff"/><stop offset="1" stop-color="#102299"/>
+    </linearGradient>
+    <path id="panel" d="M0 0Q-23 -52 0 -100A100 100 0 0 1 86.6 50Q52 8 0 0Z"/>
+    <path id="stripe" d="M-11.4 -47Q53 -48 99.96 -3A100 100 0 0 1 86.6 50Q52 8 0 0Q-10 -23 -11.4 -47Z"/>
+    <path id="edge" d="M0 0Q-23 -52 0 -100M-11.4 -47Q53 -48 99.96 -3"/>
+  </defs>
+  <path d="M47 200L553 0H780V200" fill="#1764ff" opacity=".75"/>
+  <path d="M135 200L687 -11H780V200" fill="#153edb"/>
+  <path d="M190 200L728 30L780 200" fill="#102cba"/>
+  <path d="M38 139L450 0H486L123 113L314 38Z" fill="url(#streak)" opacity=".46"/>
+  <path d="M260 0H538L201 110Z M247 200L780 52V200Z" fill="url(#dots)" opacity=".19"/>
+  <g transform="matrix(1 -.34 .19 1 303 186)" opacity=".56">
+    <path fill="url(#net)" d="M0 0H560V250H0Z"/>
+    <path d="M0 0H560" stroke="#badeff" stroke-width="9"/>
+  </g>
+  <path d="M34 185L556 40L271 141L350 109Z" fill="url(#streak)"/>
+  <path d="M0 195L536 68L74 205Z" fill="url(#streak)" opacity=".62"/>
+  <path d="M174 117L510 18M295 162L544 105M291 80L384 52M368 174L492 144" stroke="#99dfff" stroke-width="2" opacity=".8"/>
+  <path d="M221 200L528 114L426 151L625 107L353 200" fill="#265bfc"/>
+  <path d="M311 200L578 125L486 164L663 121L444 200" fill="url(#streak)" opacity=".72"/>
+  <path d="M363 89L508 49L483 60Z M276 187L430 145L386 162Z M640 24L739 -3L703 10Z M627 176L731 145L685 163Z" fill="#ffe449"/>
+  <path d="M341 126L514 75L498 85Z M533 195L715 145L679 159Z M617 52L722 20L661 43Z M259 55L368 15L328 34Z" fill="white" opacity=".95"/>
+  <g transform="translate(550 101) scale(.84) rotate(16)">
+    <circle r="102" fill="#052797" opacity=".36" transform="translate(-7 7)"/>
+    <circle r="100" fill="white"/>
+    <use href="#panel" fill="url(#gold)"/>
+    <use href="#stripe" fill="white"/>
+    <use href="#stripe" transform="rotate(120)" fill="url(#gold)"/>
+    <use href="#stripe" transform="rotate(240)" fill="url(#blue)"/>
+    <use href="#panel" transform="rotate(120)" fill="url(#blue)"/>
+    <use href="#stripe" transform="rotate(120)" fill="#ffda18"/>
+    <path d="M-99 13Q-53 94 43 63Q83 50 96 24A100 100 0 0 1 -99 13" fill="#0027af" opacity=".12"/>
+    <g stroke="#102e87" stroke-width="2.1" stroke-linejoin="round">
+      <use href="#edge"/><use href="#edge" transform="rotate(120)"/><use href="#edge" transform="rotate(240)"/>
+    </g>
+    <circle r="100" fill="url(#light)" stroke="#152f90" stroke-width="2"/>
+    <path d="M-94 -16A95 95 0 0 1 48 -82" stroke="white" stroke-width="3" opacity=".66"/>
+  </g>
+</svg>
