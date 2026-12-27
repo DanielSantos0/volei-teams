@@ -24,8 +24,9 @@ Para testar no celular, conecte computador e telefone à mesma rede Wi-Fi de con
 3. Toque em **Sortear times**. Com 15 participantes e quatro por time, por exemplo, serão três times completos e três reservas.
 4. Para uma troca, marque um ou mais reservas, toque em **Substituir** e escolha o time. Use **Sorteio** para sortear as saídas ou **Manual** para escolher quem sai. O resumo destaca as entradas e saídas e permite desfazer a última troca.
 5. Em **Reservas**, use **+** para cadastrar novos jogadores ou incluir quem ficou fora do sorteio. Remover um reserva mantém seu cadastro e o desmarca para o próximo sorteio.
-6. Use **Copiar** ou **WhatsApp** para compartilhar times e reservas. O envio é confirmado por você no WhatsApp.
-7. Em **Configurar novo sorteio**, edite o cadastro ou altere a seleção. Você pode voltar aos times atuais. Um novo sorteio exige confirmação. Excluir alguém que está em um time encerra a escalação mediante confirmação. Para preservar os times, substitua a pessoa antes de excluí-la.
+6. Quando houver reservas suficientes, toque em **Criar Time** para usar os primeiros da lista ou marque antes os nomes de um time completo. Confira e confirme. Repita para criar mais times sem alterar os anteriores. Por exemplo, com dois times de quatro e cinco reservas, criar o Time 3 deixa uma pessoa na reserva.
+7. Use **Copiar** ou **WhatsApp** para compartilhar times e reservas. O envio é confirmado por você no WhatsApp.
+8. Em **Configurar novo sorteio**, edite o cadastro ou altere a seleção. Você pode voltar aos times atuais. Um novo sorteio exige confirmação. Excluir alguém que está em um time encerra a escalação mediante confirmação. Para preservar os times, substitua a pessoa antes de excluí-la.
 
 ### Começar com outro grupo
 
@@ -33,7 +34,7 @@ Se os times já estiverem formados, toque em **Configurar novo sorteio**. No top
 
 ## Persistência
 
-A chave `volei-teams:v1` guarda o cadastro, a seleção, o tamanho desejado, a escalação atual e o histórico de substituições. O histórico permanece após um novo sorteio. O último movimento do sorteio atual pode ser desfeito mesmo após recarregar, desde que os jogadores envolvidos continuem disponíveis. Remover um reserva que acabou de sair de um time invalida essa opção.
+A chave `volei-teams:v1` guarda o cadastro, a seleção, o tamanho desejado, a escalação atual e o histórico de substituições. O histórico permanece após um novo sorteio. O último movimento do sorteio atual pode ser desfeito mesmo após recarregar, desde que os jogadores envolvidos continuem disponíveis. Remover um reserva que acabou de sair de um time ou incluí-lo em um novo time invalida essa opção.
 
 Os dados ficam no navegador e endereço usados. Localhost, endereços de prévia e produção têm armazenamentos separados. Não há sincronização entre dispositivos, autenticação ou backup remoto. Limpar os dados do site apaga os registros. Evite editar em duas abas ao mesmo tempo.
 

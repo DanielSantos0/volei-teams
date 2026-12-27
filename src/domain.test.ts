@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addReserves, drawTeams, formatDraw, initialState, newNames, register, removePlayer,
+  addReserves, createTeamFromReserves, drawTeams, formatDraw, initialState, newNames, register, removePlayer,
   removeReserve, rename, substitute, undo, type State,
 } from './domain'
 
@@ -59,6 +59,48 @@ describe('Sorteio', () => {
         if (count % size) expectPartition(substitute(state, 0, state.draw!.reserves))
       }
     }
+  })
+})
+
+describe('Times formados com reservas', () => {
+  const start = drawTeams(roster(9), () => 0.999)
+  const full = register(start, 'Ana, Bia, Caio, Davi', true)
+  const reserves = full.draw!.reserves
+
+  it('passa de 9 para 13 jogadores sem refazer os dois times iniciais', () => {
+    const next = createTeamFromReserves(full, reserves.slice(0, 4))
+    expect(next.draw!.teams).toEqual([...start.draw!.teams, reserves.slice(0, 4)])
+    expect(next.draw!.reserves).toEqual([reserves[4]])
+    expect(full.draw!.reserves).toHaveLength(5)
+    expectPartition(next)
+  })
+
+  it('permite criar vários times e respeita a escalação atual mesmo se o próximo sorteio mudar', () => {
+    const extra = register(full, 'Eva, Fábio, Gil, Hugo', true)
+    const next = createTeamFromReserves({ ...extra, selected: [], size: 6 }, reserves.slice(1))
+    expect(next.draw!.reserves).toEqual([reserves[0], ...extra.draw!.reserves.slice(5)])
+    const more = createTeamFromReserves(next, next.draw!.reserves.slice(0, 4))
+    expect(more.draw!.teams).toHaveLength(4)
+    expect(more.draw!.reserves).toEqual(extra.draw!.reserves.slice(8))
+    expect(more.selected).toEqual([])
+    expect(more.size).toBe(6)
+  })
+
+  it('recusa grupos incompletos, grandes demais, repetidos ou com quem já joga', () => {
+    expect(() => createTeamFromReserves(start, ['8'])).toThrow()
+    for (const ids of [reserves, [...reserves.slice(0, 3), '8'], [...reserves.slice(0, 3), '0']]) {
+      expect(() => createTeamFromReserves(full, ids)).toThrow()
+    }
+  })
+
+  it('só invalida o desfazer se o novo time usar uma saída da última troca', () => {
+    const swapped = substitute(full, 0, ['8'], ['0'])
+    const independent = createTeamFromReserves(swapped, reserves.slice(1))
+    expect(undo(independent).draw).toEqual(createTeamFromReserves(full, reserves.slice(1)).draw)
+    const involved = createTeamFromReserves(swapped, swapped.draw!.reserves.slice(0, 4))
+    expect(involved.history).toEqual(swapped.history)
+    expect(involved.draw!.lastSwap).toBeNull()
+    expect(() => undo(involved)).toThrow()
   })
 })
 

@@ -71,6 +71,23 @@ export function addReserves(state: State, ids: string[]): State {
   }
 }
 
+export function createTeamFromReserves(state: State, ids: string[]): State {
+  const { draw, history } = state
+  if (!draw || ids.length !== draw.teams[0].length || !unique(ids) || !contains(draw.reserves, ids)) {
+    throw new Error('Selecione reservas suficientes para formar um time completo.')
+  }
+  const members = new Set(ids)
+  const involved = history[0]?.outgoing.some(p => members.has(p.id))
+  return {
+    ...state,
+    draw: {
+      teams: [...draw.teams, draw.reserves.filter(id => members.has(id))],
+      reserves: draw.reserves.filter(id => !members.has(id)),
+      lastSwap: involved ? null : draw.lastSwap,
+    },
+  }
+}
+
 export function removeReserve(state: State, id: string): State {
   const { draw, history } = state
   if (!draw?.reserves.includes(id)) throw new Error('Jogador fora da reserva.')

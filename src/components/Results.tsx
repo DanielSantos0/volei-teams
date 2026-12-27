@@ -3,7 +3,7 @@ import {
   Armchair, ArrowLeftRight, Check, Copy, MessageCircle, Plus, Shirt, Shuffle, Undo2, UserMinus, Users,
 } from 'lucide-react'
 import {
-  addReserves, formatDraw, register, removeReserve, substitute, undo, type Draw, type State,
+  addReserves, createTeamFromReserves, formatDraw, register, removeReserve, substitute, undo, type Draw, type State,
 } from '../domain'
 import { BulkInput, Changes, Confirm, Heading, Modal, Toggle, toggle } from './UI'
 
@@ -58,6 +58,7 @@ export function Results({ state, draw, update, animate, configure }: Props) {
   const [adding, setAdding] = useState(false)
   const [existing, setExisting] = useState<string[]>([])
   const [removing, setRemoving] = useState('')
+  const [creating, setCreating] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [copied, setCopied] = useState(false)
   const [fallback, setFallback] = useState(false)
@@ -65,6 +66,10 @@ export function Results({ state, draw, update, animate, configure }: Props) {
   const assigned = new Set([...draw.teams.flat(), ...draw.reserves])
   const available = state.players.filter(p => !assigned.has(p.id))
   const last = draw.lastSwap ? state.history[0] : null
+  const teamSize = draw.teams[0].length
+  const canCreate = draw.reserves.length >= teamSize
+  const nextTeam = draw.teams.length + 1
+  const members = incoming.length ? draw.reserves.filter(id => incoming.includes(id)) : draw.reserves.slice(0, teamSize)
   const message = formatDraw(draw, names)
 
   async function copy() {
@@ -102,7 +107,7 @@ export function Results({ state, draw, update, animate, configure }: Props) {
       <div className="grid min-w-0 grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         {draw.teams.map((team, index) => {
           const color = colors[index] ?? 'hsl(' + (index * 137.5 % 360) + ' 70% 35%)'
-          return <section key={index} className="team-card">
+          return <section key={index} className="team-card" id={'team-' + index} tabIndex={-1}>
             <h2 style={{ color, background: 'color-mix(in srgb, ' + color + ' 9%, white)' }}>
               <Shirt size={21} fill="currentColor"/>Time {index + 1}
             </h2>
@@ -121,12 +126,19 @@ export function Results({ state, draw, update, animate, configure }: Props) {
           <button className="soft" aria-label="Adicionar reservas" onClick={() => setAdding(true)}><Plus/></button>
         </div>
         {draw.reserves.length ? <>
-          <p className="muted">Selecione quem vai entrar em um time.</p>
+          {canCreate ? <>
+            <button className="soft mb-2 w-full" disabled={members.length !== teamSize}
+              onClick={() => setCreating(true)}><Shirt/>Criar Time {nextTeam}</button>
+            <p className="muted">{incoming.length
+              ? `Seleção para o novo time: ${incoming.length} de ${teamSize}.`
+              : teamSize === 1 ? 'Use o primeiro reserva ou marque outro nome.'
+                : `Use os ${teamSize} primeiros reservas ou marque quem vai jogar.`}</p>
+          </> : <p className="muted">Selecione quem vai entrar em um time.</p>}
           <ul className="my-3 divide-y divide-line">
             {draw.reserves.map(id => <li key={id} className={'flex items-center py-1 font-semibold ' +
               (last?.outgoing.some(p => p.id === id) ? 'exited' : '')}>
               <Toggle checked={incoming.includes(id)}
-                disabled={!incoming.includes(id) && incoming.length >= draw.teams[0].length}
+                disabled={!incoming.includes(id) && incoming.length >= teamSize}
                 onChange={() => setIncoming(toggle(incoming, id))}>{names.get(id)}</Toggle>
               <button className="icon-button" aria-label={'Remover ' + names.get(id) + ' da reserva'}
                 onClick={() => setRemoving(id)}><UserMinus/></button>
@@ -139,6 +151,15 @@ export function Results({ state, draw, update, animate, configure }: Props) {
       </section>
     </div>
 
+    {creating && <Confirm title={`Criar Time ${nextTeam}?`} label="Criar time" close={() => setCreating(false)}
+      description={members.map(id => names.get(id)).join(', ') + '. Os outros times continuam iguais.' +
+        (last?.outgoing.some(p => members.includes(p.id)) ? ' A última troca não poderá mais ser desfeita.' : '')}
+      confirm={() => {
+        update(createTeamFromReserves(state, members))
+        setCreating(false)
+        setIncoming([])
+        requestAnimationFrame(() => document.getElementById('team-' + draw.teams.length)?.focus())
+      }}/>}
     {adding && <Modal title="Adicionar reservas" close={closeAdd}>
       {!!available.length && <div className="mb-5 border-b border-line pb-5">
         <h3>Jogadores cadastrados</h3>

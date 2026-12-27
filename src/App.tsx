@@ -87,6 +87,7 @@ export default function App() {
         <li>Digite um nome ou use <b>Adicionar lista</b>. Para pessoas com o mesmo nome, use sobrenomes ou apelidos.</li>
         <li>Marque quem vai jogar, ajuste o tamanho do time e toque em <b>Sortear times</b>. Quem sobrar fica na reserva.</li>
         <li>Em <b>Reservas</b>, marque quem vai entrar e toque em <b>Substituir</b>. Escolha o time e sorteie as saídas ou selecione os nomes manualmente.</li>
+        <li>Quem chegou depois? Use o <b>+</b> em <b>Reservas</b>. Quando houver um time completo, toque em <b>Criar Time</b> para usar os primeiros da lista ou marque os jogadores antes de criar.</li>
         <li>Para editar o cadastro ou refazer o sorteio, toque em <b>Configurar novo sorteio</b>. Você pode voltar aos times sem sortear de novo.</li>
         <li>Para começar com outro grupo, toque em <b>Zerar tudo</b> na tela de configuração. Confirme apenas se quiser apagar também o cadastro e o histórico.</li>
       </ol>
