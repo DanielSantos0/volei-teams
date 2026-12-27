@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
-  Armchair, ArrowLeftRight, Check, Copy, MessageCircle, Plus, Shirt, Shuffle, Undo2, UserMinus, Users,
+  Armchair, ArrowLeftRight, Check, Copy, EllipsisVertical, MessageCircle, Plus, Shirt, Shuffle, Undo2, UserMinus, Users,
 } from 'lucide-react'
 import {
-  addReserves, createTeamFromReserves, formatDraw, register, removeReserve, substitute, undo, type Draw, type State,
+  addReserves, createTeamFromReserves, dissolveTeam, formatDraw, nextTeamId, register, removeReserve, substitute, undo, type Draw, type State,
 } from '../domain'
 import { BulkInput, Changes, Confirm, Heading, Modal, Toggle, toggle } from './UI'
 
@@ -29,7 +29,7 @@ function TeamPicker({ draw, names, incoming, close, submit }: {
     <select className="field mt-2 mb-5" id="team" value={team} onChange={event => {
       setTeam(Number(event.target.value)); setOut([])
     }}>
-      {draw.teams.map((_, i) => <option key={i} value={i}>Time {i + 1}</option>)}
+      {draw.teams.map((_, i) => <option key={i} value={i}>Time {draw.teamIds[i] + 1}</option>)}
     </select>
     <div className="mb-4 flex gap-2">
       <button className={!manual ? 'soft flex-1' : 'secondary flex-1'} aria-pressed={!manual}
@@ -51,6 +51,32 @@ function TeamPicker({ draw, names, incoming, close, submit }: {
   </Modal>
 }
 
+function DissolveTeamDialog({ number, members, names, losesUndo, close, confirm }: {
+  number: number; members: string[]; names: Map<string, string>; losesUndo: boolean
+  close: () => void; confirm: (leaving: string[]) => void
+}) {
+  const [leaving, setLeaving] = useState<string[]>([])
+  const staying = members.length - leaving.length
+  return <Modal title={`Dissolver o Time ${number}?`} close={close}>
+    <p className="muted">Marque apenas quem vai embora. Essas pessoas continuam no cadastro.
+      Para mandar o time inteiro à reserva, deixe todos desmarcados.</p>
+    <fieldset className="my-4 min-w-0">
+      <legend className="mb-1 font-bold">Quem vai embora?</legend>
+      {members.map(id => <Toggle key={id} checked={leaving.includes(id)}
+        onChange={() => setLeaving(toggle(leaving, id))}>{names.get(id)}</Toggle>)}
+    </fieldset>
+    <p className="rounded-xl bg-blue-50 px-3 py-3 text-sm font-bold text-blue-800" role="status">
+      {staying === 0 ? 'Ninguém vai para a reserva.' : staying === 1 ? '1 pessoa vai para a reserva.'
+        : `${staying} pessoas vão para a reserva.`}
+    </p>
+    {losesUndo && <p className="mt-3 text-sm text-amber-800">A última troca deste time não poderá mais ser desfeita.</p>}
+    <div className="mt-5 flex flex-wrap justify-end gap-2">
+      <button className="secondary" onClick={close}>Cancelar</button>
+      <button className="danger" onClick={() => confirm(leaving)}>Dissolver time</button>
+    </div>
+  </Modal>
+}
+
 const colors = ['#245bfa', '#d54827', '#088366', '#8741d0', '#c43374', '#037caa']
 
 export function Results({ state, draw, update, animate, configure }: Props) {
@@ -58,6 +84,7 @@ export function Results({ state, draw, update, animate, configure }: Props) {
   const [adding, setAdding] = useState(false)
   const [existing, setExisting] = useState<string[]>([])
   const [removing, setRemoving] = useState('')
+  const [dissolving, setDissolving] = useState<number>()
   const [creating, setCreating] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -66,9 +93,10 @@ export function Results({ state, draw, update, animate, configure }: Props) {
   const assigned = new Set([...draw.teams.flat(), ...draw.reserves])
   const available = state.players.filter(p => !assigned.has(p.id))
   const last = draw.lastSwap ? state.history[0] : null
-  const teamSize = draw.teams[0].length
+  const { teamSize } = draw
+  const hasTeams = draw.teams.length > 0
   const canCreate = draw.reserves.length >= teamSize
-  const nextTeam = draw.teams.length + 1
+  const nextTeam = nextTeamId(draw) + 1
   const members = incoming.length ? draw.reserves.filter(id => incoming.includes(id)) : draw.reserves.slice(0, teamSize)
   const message = formatDraw(draw, names)
 
@@ -90,11 +118,13 @@ export function Results({ state, draw, update, animate, configure }: Props) {
   return <>
     <div className="mb-5 flex flex-wrap items-center gap-2">
       <button className="secondary grow sm:mr-auto sm:grow-0" onClick={configure}><Users/>Configurar novo sorteio</button>
-      <button className="secondary grow sm:grow-0" onClick={copy}>
-        {copied ? <><Check/>Copiado!</> : <><Copy/>Copiar</>}
-      </button>
-      <a className="primary grow sm:grow-0" href={'https://wa.me/?text=' + encodeURIComponent(message)}
-        target="_blank" rel="noreferrer"><MessageCircle/>WhatsApp</a>
+      {assigned.size > 0 && <>
+        <button className="secondary grow sm:grow-0" onClick={copy}>
+          {copied ? <><Check/>Copiado!</> : <><Copy/>Copiar</>}
+        </button>
+        <a className="primary grow sm:grow-0" href={'https://wa.me/?text=' + encodeURIComponent(message)}
+          target="_blank" rel="noreferrer"><MessageCircle/>WhatsApp</a>
+      </>}
     </div>
     {last && <div className="panel mb-5 flex flex-wrap items-center justify-between gap-3" role="status">
       <div className="min-w-0">
@@ -104,13 +134,17 @@ export function Results({ state, draw, update, animate, configure }: Props) {
       <button className="soft" onClick={() => { update(undo(state)); setIncoming([]) }}><Undo2/>Desfazer</button>
     </div>}
     <div className="grid items-start gap-5 lg:grid-cols-[1.9fr_1fr]">
-      <div className="grid min-w-0 grid-cols-1 gap-4 min-[360px]:grid-cols-2">
+      {hasTeams ? <div className="grid min-w-0 grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         {draw.teams.map((team, index) => {
-          const color = colors[index] ?? 'hsl(' + (index * 137.5 % 360) + ' 70% 35%)'
-          return <section key={index} className="team-card" id={'team-' + index} tabIndex={-1}>
-            <h2 style={{ color, background: 'color-mix(in srgb, ' + color + ' 9%, white)' }}>
-              <Shirt size={21} fill="currentColor"/>Time {index + 1}
-            </h2>
+          const id = draw.teamIds[index]
+          const color = colors[id] ?? 'hsl(' + (id * 137.5 % 360) + ' 70% 35%)'
+          return <section key={id} className="team-card" id={'team-' + id} tabIndex={-1}>
+            <div className="flex items-center justify-between py-1.5 pr-1 pl-3 sm:pr-3 sm:pl-6"
+              style={{ color, background: 'color-mix(in srgb, ' + color + ' 9%, white)' }}>
+              <h2><Shirt size={21} fill="currentColor"/>Time {id + 1}</h2>
+              <button className="icon-button text-current" aria-label={`Opções do Time ${id + 1}`}
+                aria-haspopup="dialog" onClick={() => setDissolving(index)}><EllipsisVertical/></button>
+            </div>
             <ol className="divide-y divide-line">
               {team.map((id, i) => <li key={id} className={last?.incoming.some(p => p.id === id) ? 'entered' : ''}>
                 <span className="text-xs text-muted">{i + 1}</span>
@@ -119,8 +153,8 @@ export function Results({ state, draw, update, animate, configure }: Props) {
             </ol>
           </section>
         })}
-      </div>
-      <section className="panel min-w-0">
+      </div> : <p className="panel muted">Nenhum time em quadra. Forme um time com os reservas ou configure um novo sorteio.</p>}
+      <section className="panel min-w-0" id="reserves" tabIndex={-1} aria-label="Reservas">
         <div className="mb-4 flex items-center justify-between">
           <Heading icon={Armchair}>Reservas <span className="badge">{draw.reserves.length}</span></Heading>
           <button className="soft" aria-label="Adicionar reservas" onClick={() => setAdding(true)}><Plus/></button>
@@ -133,24 +167,34 @@ export function Results({ state, draw, update, animate, configure }: Props) {
               ? `Seleção para o novo time: ${incoming.length} de ${teamSize}.`
               : teamSize === 1 ? 'Use o primeiro reserva ou marque outro nome.'
                 : `Use os ${teamSize} primeiros reservas ou marque quem vai jogar.`}</p>
-          </> : <p className="muted">Selecione quem vai entrar em um time.</p>}
+          </> : <p className="muted">{hasTeams ? 'Selecione quem vai entrar em um time.'
+            : `Use o botão + para completar o time de ${teamSize}.`}</p>}
           <ul className="my-3 divide-y divide-line">
             {draw.reserves.map(id => <li key={id} className={'flex items-center py-1 font-semibold ' +
               (last?.outgoing.some(p => p.id === id) ? 'exited' : '')}>
-              <Toggle checked={incoming.includes(id)}
+              {hasTeams || canCreate ? <Toggle checked={incoming.includes(id)}
                 disabled={!incoming.includes(id) && incoming.length >= teamSize}
                 onChange={() => setIncoming(toggle(incoming, id))}>{names.get(id)}</Toggle>
+                : <span className="min-w-0 flex-1 break-words">{names.get(id)}</span>}
               <button className="icon-button" aria-label={'Remover ' + names.get(id) + ' da reserva'}
                 onClick={() => setRemoving(id)}><UserMinus/></button>
             </li>)}
           </ul>
-          <button className="primary w-full" disabled={!incoming.length} onClick={() => setSwapping(true)}>
+          {hasTeams && <button className="primary w-full" disabled={!incoming.length} onClick={() => setSwapping(true)}>
             <ArrowLeftRight/>Substituir {incoming.length ? '(' + incoming.length + ')' : ''}
-          </button>
+          </button>}
         </> : <p className="muted">Sem reservas. Use o botão + para adicionar jogadores.</p>}
       </section>
     </div>
 
+    {dissolving !== undefined && <DissolveTeamDialog number={draw.teamIds[dissolving] + 1}
+      members={draw.teams[dissolving]} names={names} losesUndo={last?.team === draw.teamIds[dissolving]}
+      close={() => setDissolving(undefined)} confirm={leaving => {
+        update(dissolveTeam(state, dissolving, leaving))
+        setDissolving(undefined)
+        setIncoming([])
+        requestAnimationFrame(() => document.getElementById('reserves')?.focus())
+      }}/>}
     {creating && <Confirm title={`Criar Time ${nextTeam}?`} label="Criar time" close={() => setCreating(false)}
       description={members.map(id => names.get(id)).join(', ') + '. Os outros times continuam iguais.' +
         (last?.outgoing.some(p => members.includes(p.id)) ? ' A última troca não poderá mais ser desfeita.' : '')}
@@ -158,7 +202,7 @@ export function Results({ state, draw, update, animate, configure }: Props) {
         update(createTeamFromReserves(state, members))
         setCreating(false)
         setIncoming([])
-        requestAnimationFrame(() => document.getElementById('team-' + draw.teams.length)?.focus())
+        requestAnimationFrame(() => document.getElementById('team-' + (nextTeam - 1))?.focus())
       }}/>}
     {adding && <Modal title="Adicionar reservas" close={closeAdd}>
       {!!available.length && <div className="mb-5 border-b border-line pb-5">

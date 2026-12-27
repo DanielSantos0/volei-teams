@@ -98,7 +98,7 @@
   .summary svg { @apply size-[19px] text-[#647699]; }
   .summary dd { @apply ml-auto text-base font-extrabold tabular-nums; }
   .team-card { @apply overflow-hidden; }
-  .team-card h2 { @apply flex items-center gap-2 p-4 text-base sm:px-6 sm:text-lg; }
+  .team-card h2 { @apply flex items-center gap-2 text-base sm:text-lg; }
   .team-card li { @apply flex min-h-12 items-center gap-2.5 px-3 py-2 text-sm font-semibold sm:gap-4 sm:px-6 sm:text-base; }
   @media (min-width: 360px) {
     .team-card:last-child:nth-child(odd) { grid-column: 1 / -1; }

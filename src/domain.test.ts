@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addReserves, createTeamFromReserves, drawTeams, formatDraw, initialState, newNames, register, removePlayer,
+  addReserves, createTeamFromReserves, dissolveTeam, drawTeams, formatDraw, initialState, newNames, register, removePlayer,
   removeReserve, rename, substitute, undo, type State,
 } from './domain'
 
@@ -101,6 +101,66 @@ describe('Times formados com reservas', () => {
     expect(involved.history).toEqual(swapped.history)
     expect(involved.draw!.lastSwap).toBeNull()
     expect(() => undo(involved)).toThrow()
+  })
+})
+
+describe('Dissolver time', () => {
+  const start = drawTeams(roster(16), () => 0.999)
+  const [first, second, third, fourth] = start.draw!.teams
+
+  it('manda três pessoas à reserva e mantém quem foi embora apenas no cadastro', () => {
+    const next = dissolveTeam(start, 1, ['5'])
+    expect(next.draw!.teams).toEqual([first, third, fourth])
+    expect(next.draw!.teamIds).toEqual([0, 2, 3])
+    expect(next.draw!.reserves).toEqual(['4', '6', '7'])
+    expect(next.selected).not.toContain('5')
+    expect(next.players).toEqual(start.players)
+    expectPartition(next)
+    expectPartition(addReserves(next, ['5']))
+    const text = formatDraw(next.draw!, new Map(start.players.map(p => [p.id, p.name])))
+    expect(text).toContain('*Time 3*\n• Pessoa 8')
+    expect(text).not.toContain('*Time 2*')
+    expect(text).not.toContain('Pessoa 5')
+  })
+
+  it('mantém a fila da reserva e aceita várias saídas ou o time inteiro', () => {
+    const next = dissolveTeam(dissolveTeam(start, 1), 0, ['1', '3'])
+    expect(next.draw!.reserves).toEqual([...second, '0', '2'])
+    const restored = createTeamFromReserves(next, second)
+    expect(restored.draw!.teamIds).toEqual([0, 2, 3])
+    expect(restored.draw!.teams).toEqual([second, third, fourth])
+    expectPartition(restored)
+    const allLeft = dissolveTeam(start, 1, second)
+    expect(allLeft.draw!.reserves).toEqual([])
+    expectPartition(allLeft)
+  })
+
+  it('preserva a numeração e permite desfazer a troca de outro time mesmo após recriar um time', () => {
+    const next = dissolveTeam(start, 1)
+    const swapped = substitute(next, 2, ['4'], ['12'])
+    expect(swapped.history[0].team).toBe(3)
+    const dissolved = dissolveTeam(swapped, 0)
+    expect(undo(dissolved).draw).toEqual(dissolveTeam(next, 0).draw)
+    const recreated = createTeamFromReserves(dissolved, first)
+    expect(undo(recreated).draw).toEqual(next.draw)
+    const affected = dissolveTeam(swapped, 2)
+    expect(affected.history).toEqual(swapped.history)
+    expect(affected.draw!.lastSwap).toBeNull()
+    expect(() => undo(affected)).toThrow()
+  })
+
+  it('mantém o tamanho atual mesmo sem times em quadra', () => {
+    const only = drawTeams(roster(4))
+    const empty = dissolveTeam({ ...only, size: 6 }, 0)
+    expect(empty.draw!.teams).toEqual([])
+    expect(createTeamFromReserves(empty, empty.draw!.reserves).draw).toEqual(only.draw)
+  })
+
+  it('rejeita times inexistentes, nomes de outro time e saídas repetidas', () => {
+    expect(() => dissolveTeam(initialState, 0)).toThrow()
+    expect(() => dissolveTeam(start, 4)).toThrow()
+    expect(() => dissolveTeam(start, 0, ['4'])).toThrow()
+    expect(() => dissolveTeam(start, 0, ['1', '1'])).toThrow()
   })
 })
 

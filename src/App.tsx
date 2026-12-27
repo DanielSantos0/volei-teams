@@ -54,7 +54,7 @@ export default function App() {
           <h1>{showingTeams ? 'Times sorteados' : 'Sorteio de times'}</h1>
           <p>{showingTeams
             ? showingTeams.teams.length + ' ' + (showingTeams.teams.length === 1 ? 'time' : 'times') +
-              ' de ' + showingTeams.teams[0].length + ' · ' + showingTeams.reserves.length +
+              ' de ' + showingTeams.teamSize + ' · ' + showingTeams.reserves.length +
               (showingTeams.reserves.length === 1 ? ' reserva' : ' reservas')
             : 'Adicione os jogadores e monte seus times em segundos.'}</p>
         </div>
@@ -88,6 +88,7 @@ export default function App() {
         <li>Marque quem vai jogar, ajuste o tamanho do time e toque em <b>Sortear times</b>. Quem sobrar fica na reserva.</li>
         <li>Em <b>Reservas</b>, marque quem vai entrar e toque em <b>Substituir</b>. Escolha o time e sorteie as saídas ou selecione os nomes manualmente.</li>
         <li>Quem chegou depois? Use o <b>+</b> em <b>Reservas</b>. Quando houver um time completo, toque em <b>Criar Time</b> para usar os primeiros da lista ou marque os jogadores antes de criar.</li>
+        <li>Para dissolver um time, toque em <b>⋮</b> ao lado do nome dele. Marque apenas quem vai embora e confirme em <b>Dissolver time</b>. Os demais vão para a reserva.</li>
         <li>Para editar o cadastro ou refazer o sorteio, toque em <b>Configurar novo sorteio</b>. Você pode voltar aos times sem sortear de novo.</li>
         <li>Para começar com outro grupo, toque em <b>Zerar tudo</b> na tela de configuração. Confirme apenas se quiser apagar também o cadastro e o histórico.</li>
       </ol>

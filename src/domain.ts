@@ -1,6 +1,9 @@
 export type Player = { id: string; name: string }
 export type Draw = {
   teams: string[][]
+  teamSize: number
+  // Stable zero-based numbers, also stored in Swap.team. Positions can change.
+  teamIds: number[]
   reserves: string[]
   lastSwap: string | null
 }
@@ -71,17 +74,48 @@ export function addReserves(state: State, ids: string[]): State {
   }
 }
 
+export function dissolveTeam(state: State, team: number, leaving: string[] = []): State {
+  const { draw, history } = state
+  const members = draw?.teams[team]
+  if (!draw || !members || !unique(leaving) || !contains(members, leaving)) {
+    throw new Error('Escolha apenas jogadores do time que será dissolvido.')
+  }
+  const staying = members.filter(id => !leaving.includes(id))
+  return {
+    ...state,
+    selected: state.selected.filter(id => !leaving.includes(id)),
+    draw: {
+      ...draw,
+      teams: draw.teams.filter((_, i) => i !== team),
+      teamIds: draw.teamIds.filter((_, i) => i !== team),
+      reserves: [...draw.reserves, ...staying],
+      lastSwap: history[0]?.team === draw.teamIds[team] ? null : draw.lastSwap,
+    },
+  }
+}
+
+// Fill the first gap in the sorted team numbers without renumbering other teams.
+export function nextTeamId(draw: Draw) {
+  const gap = draw.teamIds.findIndex((id, i) => id !== i)
+  return gap === -1 ? draw.teams.length : gap
+}
+
 export function createTeamFromReserves(state: State, ids: string[]): State {
   const { draw, history } = state
-  if (!draw || ids.length !== draw.teams[0].length || !unique(ids) || !contains(draw.reserves, ids)) {
+  if (!draw || ids.length !== draw.teamSize || !unique(ids) || !contains(draw.reserves, ids)) {
     throw new Error('Selecione reservas suficientes para formar um time completo.')
   }
   const members = new Set(ids)
   const involved = history[0]?.outgoing.some(p => members.has(p.id))
+  const index = nextTeamId(draw)
+  const teams = [...draw.teams]
+  const teamIds = [...draw.teamIds]
+  teams.splice(index, 0, draw.reserves.filter(id => members.has(id)))
+  teamIds.splice(index, 0, index)
   return {
     ...state,
     draw: {
-      teams: [...draw.teams, draw.reserves.filter(id => members.has(id))],
+      ...draw, teams, teamIds,
       reserves: draw.reserves.filter(id => !members.has(id)),
       lastSwap: involved ? null : draw.lastSwap,
     },
@@ -133,7 +167,11 @@ export function drawTeams(state: State, random = Math.random): State {
   const count = Math.floor(order.length / size)
   const teams = Array.from({ length: count }, (_, i) => order.slice(i * size, (i + 1) * size))
   return {
-    ...state, draw: { teams, reserves: order.slice(count * size), lastSwap: null },
+    ...state,
+    draw: {
+      teams, teamSize: size, teamIds: teams.map((_, i) => i),
+      reserves: order.slice(count * size), lastSwap: null,
+    },
   }
 }
 
@@ -146,6 +184,7 @@ function exchange(draw: Draw, team: number, incoming: string[], outgoing: string
     })
   }
   return {
+    ...draw,
     teams: draw.teams.map((ids, i) => i === team ? replace(ids, outgoing, incoming) : ids),
     reserves: replace(draw.reserves, incoming, outgoing),
     lastSwap,
@@ -165,7 +204,7 @@ export function substitute(state: State, team: number, incoming: string[], manua
   }
   const snapshot = (ids: string[]) => ids.map(id => players.find(p => p.id === id)!)
   const swap: Swap = {
-    id: createId(), date: Date.now(), team, undone: false,
+    id: createId(), date: Date.now(), team: draw.teamIds[team], undone: false,
     incoming: snapshot(incoming), outgoing: snapshot(outgoing),
   }
   return {
@@ -181,11 +220,12 @@ export function undo(state: State): State {
   }
   const back = last.outgoing.map(p => p.id)
   const out = last.incoming.map(p => p.id)
-  if (!contains(draw.reserves, back) || !contains(draw.teams[last.team], out)) {
+  const team = draw.teamIds.indexOf(last.team)
+  if (team < 0 || !contains(draw.reserves, back) || !contains(draw.teams[team], out)) {
     throw new Error('A escalação mudou desde a última substituição.')
   }
   return {
-    ...state, draw: exchange(draw, last.team, back, out, null),
+    ...state, draw: exchange(draw, team, back, out, null),
     history: [{ ...last, undone: true }, ...rest],
   }
 }
@@ -193,7 +233,7 @@ export function undo(state: State): State {
 export function formatDraw(draw: Draw, names: Map<string, string>) {
   const section = (title: string, ids: string[]) =>
     '*' + title + '*\n' + ids.map(id => '• ' + names.get(id)).join('\n')
-  const parts = draw.teams.map((team, index) => section('Time ' + (index + 1), team))
+  const parts = draw.teams.map((team, index) => section('Time ' + (draw.teamIds[index] + 1), team))
   if (draw.reserves.length) parts.push(section('Reservas', draw.reserves))
   return ['🏐 *VôleiTeams*', ...parts].join('\n\n')
 }

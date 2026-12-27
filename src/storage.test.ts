@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { drawTeams, initialState, register, substitute, undo } from './domain'
+import { dissolveTeam, drawTeams, initialState, register, substitute, undo } from './domain'
 import { load, storageKey } from './storage'
 
 function read(raw: string | null) {
@@ -25,6 +25,20 @@ describe('Leitura do LocalStorage', () => {
     expect(result).toEqual({ state: saved, error: false })
     expect(undo(result.state).draw).toEqual(original.draw)
   })
+  it('recupera sorteios antigos com o tamanho original e mantém o desfazer', () => {
+    const { teams, reserves, lastSwap } = swapped.draw!
+    const legacy = { ...swapped, size: 6, draw: { teams, reserves, lastSwap } }
+    const result = read(JSON.stringify(legacy))
+    expect(result).toEqual({ state: { ...swapped, size: 6 }, error: false })
+    expect(undo(result.state).draw).toEqual(original.draw)
+  })
+  it('recupera times com números não consecutivos e partidas só com reservas', () => {
+    const start = drawTeams(register(original, 'Fê, Gui, Hugo, Isa'))
+    const next = dissolveTeam(substitute(start, 1, start.draw!.reserves), 0)
+    expect(read(JSON.stringify(next))).toEqual({ state: next, error: false })
+    const empty = dissolveTeam(next, 0)
+    expect(read(JSON.stringify(empty))).toEqual({ state: empty, error: false })
+  })
   it('recusa dados corrompidos, jogadores duplicados e trocas inconsistentes', () => {
     const draw = swapped.draw!
     for (const raw of [
@@ -32,6 +46,9 @@ describe('Leitura do LocalStorage', () => {
       JSON.stringify({ ...swapped, draw: { ...draw, reserves: draw.teams[0] } }),
       JSON.stringify({ ...swapped, draw: { ...draw, reserves: ['desconhecido'] } }),
       JSON.stringify({ ...swapped, history: [] }),
+      JSON.stringify({ ...swapped, draw: { ...draw, teamSize: 3 } }),
+      JSON.stringify({ ...swapped, draw: { ...draw, teamIds: [] } }),
+      JSON.stringify({ ...swapped, draw: { ...draw, teamIds: [1] } }),
     ]) {
       expect(read(raw)).toEqual({ state: initialState, error: true })
     }
