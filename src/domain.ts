@@ -4,6 +4,8 @@ export type Draw = {
   teamSize: number
   // Stable zero-based numbers, also stored in Swap.team. Positions can change.
   teamIds: number[]
+  // Most recent substitution per team, retained even while immunity is off.
+  lastEntrants: string[][]
   reserves: string[]
   lastSwap: string | null
 }
@@ -13,18 +15,20 @@ export type Swap = {
   team: number
   incoming: Player[]
   outgoing: Player[]
+  previousEntrants?: string[]
   undone: boolean
 }
 export type State = {
   players: Player[]
   selected: string[]
+  immunity: boolean
   size: number
   draw: Draw | null
   history: Swap[]
 }
 
 export const initialState: State = {
-  players: [], selected: [], size: 4, draw: null, history: [],
+  players: [], selected: [], immunity: true, size: 4, draw: null, history: [],
 }
 
 const unique = (ids: string[]) => new Set(ids).size === ids.length
@@ -88,6 +92,7 @@ export function dissolveTeam(state: State, team: number, leaving: string[] = [])
       ...draw,
       teams: draw.teams.filter((_, i) => i !== team),
       teamIds: draw.teamIds.filter((_, i) => i !== team),
+      lastEntrants: draw.lastEntrants.filter((_, i) => i !== team),
       reserves: [...draw.reserves, ...staying],
       lastSwap: history[0]?.team === draw.teamIds[team] ? null : draw.lastSwap,
     },
@@ -110,12 +115,14 @@ export function createTeamFromReserves(state: State, ids: string[]): State {
   const index = nextTeamId(draw)
   const teams = [...draw.teams]
   const teamIds = [...draw.teamIds]
+  const lastEntrants = [...draw.lastEntrants]
   teams.splice(index, 0, draw.reserves.filter(id => members.has(id)))
   teamIds.splice(index, 0, index)
+  lastEntrants.splice(index, 0, [])
   return {
     ...state,
     draw: {
-      ...draw, teams, teamIds,
+      ...draw, teams, teamIds, lastEntrants,
       reserves: draw.reserves.filter(id => !members.has(id)),
       lastSwap: involved ? null : draw.lastSwap,
     },
@@ -169,14 +176,27 @@ export function drawTeams(state: State, random = Math.random): State {
   return {
     ...state,
     draw: {
-      teams, teamSize: size, teamIds: teams.map((_, i) => i),
+      teams, teamSize: size, teamIds: teams.map((_, i) => i), lastEntrants: teams.map(() => []),
       reserves: order.slice(count * size), lastSwap: null,
     },
   }
 }
 
+export function exitPool(draw: Draw, team: number, count: number, immunity: boolean) {
+  const protectedIds = immunity ? draw.lastEntrants[team] : []
+  const eligible = draw.teams[team].filter(id => !protectedIds.includes(id))
+  return { eligible, protectedIds, needed: Math.max(0, count - eligible.length) }
+}
+
+function pickExits(draw: Draw, team: number, count: number, immunity: boolean, random: () => number) {
+  const { eligible, protectedIds, needed } = exitPool(draw, team, count, immunity)
+  const exits = shuffled(eligible, random).slice(0, count)
+  if (needed) exits.push(...shuffled(protectedIds, random).slice(0, needed))
+  return exits
+}
+
 // Exchange in place so undo can restore both lists in their original order.
-function exchange(draw: Draw, team: number, incoming: string[], outgoing: string[], lastSwap: string | null): Draw {
+function exchange(draw: Draw, team: number, incoming: string[], outgoing: string[], lastSwap: string | null, entrants = incoming): Draw {
   function replace(ids: string[], from: string[], to: string[]) {
     return ids.map(id => {
       const index = from.indexOf(id)
@@ -187,6 +207,7 @@ function exchange(draw: Draw, team: number, incoming: string[], outgoing: string
     ...draw,
     teams: draw.teams.map((ids, i) => i === team ? replace(ids, outgoing, incoming) : ids),
     reserves: replace(draw.reserves, incoming, outgoing),
+    lastEntrants: draw.lastEntrants.map((ids, i) => i === team ? [...entrants] : ids),
     lastSwap,
   }
 }
@@ -198,7 +219,7 @@ export function substitute(state: State, team: number, incoming: string[], manua
       || !unique(incoming) || !contains(draw.reserves, incoming)) {
     throw new Error('Selecione um time e uma quantidade válida de reservas.')
   }
-  const outgoing = manual ?? shuffled(members, random).slice(0, incoming.length)
+  const outgoing = manual ?? pickExits(draw, team, incoming.length, state.immunity, random)
   if (outgoing.length !== incoming.length || !unique(outgoing) || !contains(members, outgoing)) {
     throw new Error('Escolha a mesma quantidade de jogadores do time para sair.')
   }
@@ -206,6 +227,7 @@ export function substitute(state: State, team: number, incoming: string[], manua
   const swap: Swap = {
     id: createId(), date: Date.now(), team: draw.teamIds[team], undone: false,
     incoming: snapshot(incoming), outgoing: snapshot(outgoing),
+    previousEntrants: draw.lastEntrants[team],
   }
   return {
     ...state, draw: exchange(draw, team, incoming, outgoing, swap.id),
@@ -225,7 +247,7 @@ export function undo(state: State): State {
     throw new Error('A escalação mudou desde a última substituição.')
   }
   return {
-    ...state, draw: exchange(draw, team, back, out, null),
+    ...state, draw: exchange(draw, team, back, out, null, last.previousEntrants ?? []),
     history: [{ ...last, undone: true }, ...rest],
   }
 }

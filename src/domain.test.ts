@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addReserves, createTeamFromReserves, dissolveTeam, drawTeams, formatDraw, initialState, newNames, register, removePlayer,
+  addReserves, createTeamFromReserves, dissolveTeam, drawTeams, exitPool, formatDraw, initialState, newNames, register, removePlayer,
   removeReserve, rename, substitute, undo, type State,
 } from './domain'
 
@@ -214,5 +214,67 @@ describe('Substituições', () => {
     const text = formatDraw(state.draw!, names)
     expect(text).toContain('*Time 2*\n• Pessoa 4')
     expect(text).toContain('*Reservas*\n• Pessoa 8')
+  })
+})
+
+describe('Imunidade de substituição', () => {
+  const keepOrder = () => 0.999
+  const start = drawTeams(roster(11), keepOrder)
+  const first = substitute(start, 0, ['8'], undefined, keepOrder)
+
+  it('protege por uma troca do próprio time e renova só para as novas entradas', () => {
+    expect(first.immunity).toBe(true)
+    const other = substitute(first, 1, ['9'], undefined, keepOrder)
+    const second = substitute(other, 0, ['10'], undefined, keepOrder)
+    expect(second.history[0].outgoing[0].id).toBe('1')
+    expect(second.draw!.lastEntrants).toEqual([['10'], ['9']])
+    const third = substitute(second, 0, ['0'], undefined, keepOrder)
+    expect(third.history[0].outgoing[0].id).toBe('8')
+    expectPartition(third)
+  })
+
+  it('sorteia apenas o mínimo necessário entre os protegidos', () => {
+    const pair = substitute(start, 0, ['8', '9'], ['0', '1'])
+    const incoming = ['0', '1', '10']
+    expect(exitPool(pair.draw!, 0, incoming.length, true)).toEqual({
+      eligible: ['2', '3'], protectedIds: ['8', '9'], needed: 1,
+    })
+    for (const [value, chosen] of [[0, '9'], [0.999, '8']] as const) {
+      const next = substitute(pair, 0, incoming, undefined, () => value)
+      expect(next.history[0].outgoing.map(p => p.id).sort()).toEqual(['2', '3', chosen])
+      expect(next.draw!.lastEntrants[0]).toEqual(incoming)
+      expect(undo(next).draw).toEqual({ ...pair.draw, lastSwap: null })
+      expectPartition(next)
+    }
+  })
+
+  it('permite a saída manual de quem tem escudo e restaura a proteção ao desfazer', () => {
+    const next = substitute(first, 0, ['9'], ['8'])
+    expect(next.draw!.lastEntrants[0]).toEqual(['9'])
+    expect(undo(next).draw).toEqual({ ...first.draw, lastSwap: null })
+  })
+
+  it('desliga a proteção e considera as entradas mais recentes ao religar', () => {
+    const off = substitute({ ...first, immunity: false }, 0, ['9'], undefined, keepOrder)
+    expect(off.history[0].outgoing[0].id).toBe('8')
+    const on = substitute({ ...off, immunity: true }, 0, ['8'], undefined, keepOrder)
+    expect(on.history[0].outgoing[0].id).toBe('1')
+    expect(undo(on).draw).toEqual({ ...off.draw, lastSwap: null })
+  })
+
+  it('permite substituir mesmo que todas as pessoas tenham escudo', () => {
+    const one = register(drawTeams(roster(4)), 'A, B, C, D', true)
+    const all = substitute(one, 0, one.draw!.reserves)
+    expect(exitPool(all.draw!, 0, 1, true).needed).toBe(1)
+    expectPartition(substitute(all, 0, all.draw!.reserves.slice(0, 1)))
+  })
+
+  it('limpa a proteção ao recriar o time ou sortear de novo e preserva outros times', () => {
+    const other = substitute(first, 1, ['9'], ['4'])
+    const dissolved = dissolveTeam(other, 0)
+    expect(dissolved.draw!.lastEntrants).toEqual([['9']])
+    const created = createTeamFromReserves(dissolved, other.draw!.teams[0])
+    expect(created.draw!.lastEntrants).toEqual([[], ['9']])
+    expect(drawTeams(other).draw!.lastEntrants).toEqual([[], []])
   })
 })

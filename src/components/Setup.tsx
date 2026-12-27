@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import {
-  ArrowLeft, Armchair, ListPlus, Minus, Pencil, Plus, Shirt, Shuffle, SlidersHorizontal,
+  ArrowLeft, Armchair, ListPlus, Minus, Pencil, Plus, ShieldCheck, Shirt, Shuffle, SlidersHorizontal,
   Trash2, UserCheck, Users,
 } from 'lucide-react'
 import { initialState, register, removePlayer, rename, type Player, type State } from '../domain'
@@ -20,7 +20,7 @@ export function Setup({ state, update, draw, back }: Props) {
   const total = selected.length
   const all = total === players.length
   const missing = size - total
-  const canReset = players.length > 0 || state.history.length > 0 || size !== initialState.size
+  const canReset = players.length > 0 || state.history.length > 0 || size !== initialState.size || !state.immunity
   const removingMember = removing && state.draw?.teams.flat().includes(removing.id)
 
   function savePlayer() {
@@ -97,6 +97,21 @@ export function Setup({ state, update, draw, back }: Props) {
             <button aria-label="Aumentar jogadores por time" onClick={() => update({ ...state, size: size + 1 })}><Plus/></button>
           </div>
         </div>
+        <div className="mb-5 border-t border-line pt-2">
+          <button role="switch" aria-checked={state.immunity} aria-label="Imunidade de substituição"
+            aria-describedby="immunity-help" className="flex min-h-12 w-full items-center gap-2 rounded-lg text-left font-semibold"
+            onClick={() => update({ ...state, immunity: !state.immunity })}>
+            <ShieldCheck className={state.immunity ? 'text-brand' : 'text-muted'}/>
+            Imunidade de substituição
+            <span className={'ml-auto flex h-6 w-11 shrink-0 rounded-full p-1 ' +
+              (state.immunity ? 'justify-end bg-brand' : 'bg-slate-400')}>
+              <span className="size-4 rounded-full bg-white shadow-sm"/>
+            </span>
+          </button>
+          <p className="muted" id="immunity-help">{state.immunity
+            ? 'Ativada. Quem entrou na última troca de cada time só sai no próximo sorteio se faltar gente sem proteção.'
+            : 'Desativada. Todos do time podem sair no próximo sorteio de substituição.'}</p>
+        </div>
         <dl className="summary">
           <div><dt><UserCheck/>Selecionados</dt><dd>{total}</dd></div>
           <div><dt><Shirt/><span>Times<span className="hidden sm:inline"> completos</span></span></dt><dd>{Math.floor(total / size)}</dd></div>
@@ -134,7 +149,7 @@ export function Setup({ state, update, draw, back }: Props) {
       description="Os times e as reservas atuais serão substituídos. O histórico será mantido."
       confirm={draw}/>}
     {confirm === 'reset' && <Confirm title="Zerar tudo?" danger label="Apagar tudo" close={() => setConfirm(undefined)}
-      description={`Todos os jogadores, times, reservas e o histórico de substituições serão apagados deste navegador. O tamanho dos times voltará a ${initialState.size} jogadores. Essa ação não pode ser desfeita.`}
+      description={`Todos os jogadores, times, reservas e o histórico de substituições serão apagados deste navegador. O tamanho dos times voltará a ${initialState.size} jogadores e a imunidade será ativada. Essa ação não pode ser desfeita.`}
       confirm={() => {
         update({ ...initialState })
         setInput('')

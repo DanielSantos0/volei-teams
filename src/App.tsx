@@ -87,6 +87,7 @@ export default function App() {
         <li>Digite um nome ou use <b>Adicionar lista</b>. Para pessoas com o mesmo nome, use sobrenomes ou apelidos.</li>
         <li>Marque quem vai jogar, ajuste o tamanho do time e toque em <b>Sortear times</b>. Quem sobrar fica na reserva.</li>
         <li>Em <b>Reservas</b>, marque quem vai entrar e toque em <b>Substituir</b>. Escolha o time e sorteie as saídas ou selecione os nomes manualmente.</li>
+        <li>O escudo protege quem entrou na última troca do time. Se faltar gente sem escudo, o sorteio inclui só o número necessário de pessoas protegidas. Na troca manual, você escolhe livremente. Para ligar ou desligar a <b>Imunidade de substituição</b>, abra <b>Configuração</b>.</li>
         <li>Quem chegou depois? Use o <b>+</b> em <b>Reservas</b>. Quando houver um time completo, toque em <b>Criar Time</b> para usar os primeiros da lista ou marque os jogadores antes de criar.</li>
         <li>Para dissolver um time, toque em <b>⋮</b> ao lado do nome dele. Marque apenas quem vai embora e confirme em <b>Dissolver time</b>. Os demais vão para a reserva.</li>
         <li>Para editar o cadastro ou refazer o sorteio, toque em <b>Configurar novo sorteio</b>. Você pode voltar aos times sem sortear de novo.</li>

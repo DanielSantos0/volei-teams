@@ -29,9 +29,17 @@ Para testar no celular, conecte computador e telefone à mesma rede Wi-Fi de con
 8. Use **Copiar** ou **WhatsApp** para compartilhar times e reservas. O envio é confirmado por você no WhatsApp.
 9. Em **Configurar novo sorteio**, edite o cadastro ou altere a seleção. Você pode voltar aos times atuais. Um novo sorteio exige confirmação. Excluir alguém que está em um time encerra a escalação mediante confirmação. Para preservar os times, substitua a pessoa antes de excluí-la.
 
+### Imunidade de substituição
+
+A imunidade começa ativada. O escudo identifica quem entrou na última troca de cada time, manual ou por sorteio. Na próxima troca por sorteio desse time, o app escolhe primeiro entre os jogadores sem escudo. Se não forem suficientes, o app avisa antes da confirmação e sorteia só as saídas que faltam entre os protegidos. Por exemplo, com dois escudos em um time de quatro e três entradas, saem os dois sem escudo e um dos protegidos.
+
+Na troca manual, qualquer jogador pode sair. Cada troca renova os escudos apenas para quem entrou naquele time. **Desfazer** restaura a proteção anterior. Times novos começam sem escudos.
+
+Para mudar a regra durante a partida, toque em **Configurar novo sorteio**, altere **Imunidade de substituição** em **Configuração** e toque em **Voltar aos times**. A preferência fica salva neste navegador. Ao religar, valem as últimas entradas de cada time, inclusive as feitas com a regra desligada.
+
 ### Começar com outro grupo
 
-Se os times já estiverem formados, toque em **Configurar novo sorteio**. No topo da tela de configuração, selecione **Zerar tudo** e confirme em **Apagar tudo**. Essa ação apaga o cadastro, a seleção, os times, as reservas e o histórico deste navegador, e restaura quatro jogadores por time. Não é possível desfazê-la. Para manter o cadastro e o histórico, use **Sortear novamente**.
+Se os times já estiverem formados, toque em **Configurar novo sorteio**. No topo da tela de configuração, selecione **Zerar tudo** e confirme em **Apagar tudo**. Essa ação apaga o cadastro, a seleção, os times, as reservas e o histórico deste navegador, e restaura quatro jogadores por time com a imunidade ativada. Não é possível desfazê-la. Para manter o cadastro e o histórico, use **Sortear novamente**.
 
 ## Persistência
 

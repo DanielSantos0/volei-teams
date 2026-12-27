@@ -39,6 +39,22 @@ describe('Leitura do LocalStorage', () => {
     const empty = dissolveTeam(next, 0)
     expect(read(JSON.stringify(empty))).toEqual({ state: empty, error: false })
   })
+  it('carrega partidas anteriores à imunidade e protege a última entrada confirmada', () => {
+    const legacy = JSON.stringify(swapped, (key, value) =>
+      ['immunity', 'previousEntrants', 'lastEntrants'].includes(key) ? undefined : value)
+    const { state, error } = read(legacy)
+    expect(error).toBe(false)
+    expect(state.immunity).toBe(true)
+    expect(state.draw!.lastEntrants).toEqual([original.draw!.reserves])
+    expect(undo(state).draw).toEqual(original.draw)
+  })
+  it('preserva a preferência e restaura os escudos ao desfazer após recarregar', () => {
+    const off = substitute({ ...swapped, immunity: false }, 0, swapped.draw!.reserves)
+    const { state, error } = read(JSON.stringify(off))
+    expect(error).toBe(false)
+    expect(state.immunity).toBe(false)
+    expect(undo(state).draw).toEqual({ ...swapped.draw, lastSwap: null })
+  })
   it('recusa dados corrompidos, jogadores duplicados e trocas inconsistentes', () => {
     const draw = swapped.draw!
     for (const raw of [
@@ -46,6 +62,9 @@ describe('Leitura do LocalStorage', () => {
       JSON.stringify({ ...swapped, draw: { ...draw, reserves: draw.teams[0] } }),
       JSON.stringify({ ...swapped, draw: { ...draw, reserves: ['desconhecido'] } }),
       JSON.stringify({ ...swapped, history: [] }),
+      JSON.stringify({ ...swapped, immunity: 'false' }),
+      JSON.stringify({ ...swapped, draw: { ...draw, lastEntrants: [draw.reserves] } }),
+      JSON.stringify({ ...swapped, draw: { ...draw, lastEntrants: [] } }),
       JSON.stringify({ ...swapped, draw: { ...draw, teamSize: 3 } }),
       JSON.stringify({ ...swapped, draw: { ...draw, teamIds: [] } }),
       JSON.stringify({ ...swapped, draw: { ...draw, teamIds: [1] } }),

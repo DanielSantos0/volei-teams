@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
-  Armchair, ArrowLeftRight, Check, Copy, EllipsisVertical, MessageCircle, Plus, Shirt, Shuffle, Undo2, UserMinus, Users,
+  Armchair, ArrowLeftRight, Check, Copy, EllipsisVertical, MessageCircle, Plus, ShieldCheck, Shirt, Shuffle, Undo2, UserMinus, Users,
 } from 'lucide-react'
 import {
-  addReserves, createTeamFromReserves, dissolveTeam, formatDraw, nextTeamId, register, removeReserve, substitute, undo, type Draw, type State,
+  addReserves, createTeamFromReserves, dissolveTeam, exitPool, formatDraw, nextTeamId, register, removeReserve, substitute, undo, type Draw, type State,
 } from '../domain'
 import { BulkInput, Changes, Confirm, Heading, Modal, Toggle, toggle } from './UI'
 
@@ -15,7 +15,12 @@ type Props = {
   configure: () => void
 }
 
-function TeamPicker({ draw, names, incoming, close, submit }: {
+function Shield() {
+  return <ShieldCheck size={17} className="inline text-brand" role="img" aria-label="Imune no sorteio"/>
+}
+
+function TeamPicker({ draw, immunity, names, incoming, close, submit }: {
+  immunity: boolean
   draw: Draw; names: Map<string, string>; incoming: string[]; close: () => void
   submit: (team: number, manual?: string[]) => void
 }) {
@@ -23,6 +28,8 @@ function TeamPicker({ draw, names, incoming, close, submit }: {
   const [manual, setManual] = useState(false)
   const [out, setOut] = useState<string[]>([])
   const count = incoming.length
+  const { eligible, protectedIds, needed } = exitPool(draw, team, count, immunity)
+  const list = (ids: string[]) => ids.map(id => names.get(id)).join(', ')
   return <Modal title="Fazer substituição" close={close}>
     <p className="mb-5 break-words text-emerald-700"><b>Entrada</b> · {incoming.map(id => names.get(id)).join(', ')}</p>
     <label htmlFor="team" className="font-bold">Time de destino</label>
@@ -39,11 +46,24 @@ function TeamPicker({ draw, names, incoming, close, submit }: {
     </div>
     {manual ? <>
       <p className="muted">Selecione quem vai sair ({out.length} de {count})</p>
+      {protectedIds.length > 0 && <p className="muted mb-2">No modo manual, você pode escolher até quem tem escudo.</p>}
       {draw.teams[team].map(id => <Toggle key={id} checked={out.includes(id)}
         disabled={out.length === count && !out.includes(id)} onChange={() => setOut(toggle(out, id))}>
-        {names.get(id)}
+        {names.get(id)} {protectedIds.includes(id) && <Shield/>}
       </Toggle>)}
-    </> : <p className="muted break-words">Vamos sortear {count} {count === 1 ? 'saída' : 'saídas'} entre {draw.teams[team].map(id => names.get(id)).join(', ')}.</p>}
+    </> : <div className="muted grid gap-2 break-words" aria-live="polite">
+      {needed ? <div className="rounded-xl bg-amber-50 p-3 text-amber-900">
+        <b>Imunidade flexível</b>
+        {eligible.length > 0 && <p>Saída garantida de {list(eligible)}.</p>}
+        {needed === protectedIds.length
+          ? <p>A troca inclui todo o time, inclusive quem tem escudo: {list(protectedIds)}.</p>
+          : <p>Para completar a troca, vamos sortear {needed} {needed === 1 ? 'saída' : 'saídas'} entre
+            as pessoas protegidas: {list(protectedIds)}.</p>}
+      </div> : <>
+        <p>Vamos sortear {count} {count === 1 ? 'saída' : 'saídas'} entre {list(eligible)}.</p>
+        {protectedIds.length > 0 && <p><Shield/> Fora deste sorteio: {list(protectedIds)}.</p>}
+      </>}
+    </div>}
     <button className="primary mt-5 w-full" disabled={manual && out.length !== count}
       onClick={() => submit(team, manual ? out : undefined)}>
       {manual ? 'Confirmar substituição' : 'Sortear e substituir'}
@@ -133,6 +153,8 @@ export function Results({ state, draw, update, animate, configure }: Props) {
       </div>
       <button className="soft" onClick={() => { update(undo(state)); setIncoming([]) }}><Undo2/>Desfazer</button>
     </div>}
+    {state.immunity && draw.lastEntrants.some(ids => ids.length > 0) &&
+      <p className="muted mb-3 flex items-center gap-2"><Shield/>Proteção na próxima troca por sorteio do time</p>}
     <div className="grid items-start gap-5 lg:grid-cols-[1.9fr_1fr]">
       {hasTeams ? <div className="grid min-w-0 grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         {draw.teams.map((team, index) => {
@@ -149,6 +171,7 @@ export function Results({ state, draw, update, animate, configure }: Props) {
               {team.map((id, i) => <li key={id} className={last?.incoming.some(p => p.id === id) ? 'entered' : ''}>
                 <span className="text-xs text-muted">{i + 1}</span>
                 <span className="min-w-0 break-words">{names.get(id)}</span>
+                {state.immunity && draw.lastEntrants[index].includes(id) && <Shield/>}
               </li>)}
             </ol>
           </section>
@@ -223,7 +246,7 @@ export function Results({ state, draw, update, animate, configure }: Props) {
         setIncoming(incoming.filter(id => id !== removing))
         setRemoving('')
       }}/>}
-    {swapping && <TeamPicker incoming={incoming} draw={draw} names={names} close={() => setSwapping(false)}
+    {swapping && <TeamPicker immunity={state.immunity} incoming={incoming} draw={draw} names={names} close={() => setSwapping(false)}
       submit={(team, manual) => {
         const next = substitute(state, team, incoming, manual)
         setSwapping(false)
